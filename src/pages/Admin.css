@@ -309,6 +309,26 @@
   cursor: wait;
 }
 
+.rel-confirm {
+  background: #a08d6d;
+}
+
+.rel-confirm:hover:not(:disabled) {
+  background: #8f7c57;
+}
+
+.cell-pases {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pases-rel {
+  display: block;
+  font-size: 0.62rem;
+  letter-spacing: 0.04em;
+  color: #a08d6d;
+}
+
 /* ── Tabla de invitaciones ── */
 .inv-table-wrap {
   overflow-x: auto;
@@ -422,6 +442,16 @@
 
 .act.edit:hover {
   background: var(--gold);
+  color: #fdfaf3;
+}
+
+.act.rel {
+  color: #a08d6d;
+  border-color: #a08d6d;
+}
+
+.act.rel:hover {
+  background: #a08d6d;
   color: #fdfaf3;
 }
 

@@ -16,6 +16,7 @@ import {
   getShareConfig,
   listInvitations,
   listSongs,
+  releasePasses,
   reorderInvitations,
   setCapacity,
   setShareConfig,
@@ -138,7 +139,7 @@ const Status = ({ inv }) =>
     <span className="st no">Declinada</span>
   ) : (
     <span className="st ok">
-      {inv.attendees}/{inv.max_guests}
+      {inv.attendees}/{inv.max_guests - (inv.released || 0)}
     </span>
   )
 
@@ -294,6 +295,69 @@ function DeleteModal({ inv, token, onClose, onDeleted }) {
   )
 }
 
+function ReleaseModal({ inv, token, onClose, onReleased }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+
+  useModalClose(onClose)
+
+  const unused = inv.max_guests - (inv.released || 0) - inv.attendees
+  const declined = inv.attendees === 0
+
+  const confirm = async () => {
+    setBusy(true)
+    setErr('')
+    try {
+      await releasePasses(inv.token, token)
+      onReleased()
+      onClose()
+    } catch (e) {
+      setErr(e.message || 'No se pudieron liberar los pases')
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div
+        className="modal"
+        onClick={(e) => e.stopPropagation()}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="rel-modal-title"
+      >
+        <h3 id="rel-modal-title" className="modal-title">
+          Liberar pases
+        </h3>
+        <p className="del-text">
+          Se liberarán <strong>{unused}</strong>{' '}
+          {unused === 1 ? 'pase' : 'pases'} de{' '}
+          <strong>{inv.name}</strong> y volverán al pool para nuevas
+          invitaciones.
+          {declined
+            ? ' La invitación quedará permanentemente rechazada — ya no podrá aceptarse.'
+            : ` La invitación quedará cerrada en ${inv.attendees} ${inv.attendees === 1 ? 'asistente' : 'asistentes'} — ya no podrá aceptar más pases.`}
+          {' '}Esta acción no se puede deshacer.
+        </p>
+        {err && <p className="login-err">{err}</p>}
+        <div className="del-actions">
+          <button type="button" className="del-cancel" onClick={onClose}>
+            Cancelar
+          </button>
+          <button
+            type="button"
+            className="del-confirm rel-confirm"
+            onClick={confirm}
+            disabled={busy}
+          >
+            {busy ? 'Liberando…' : 'Liberar pases'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function Dashboard({ token, onLogout }) {
   const [invs, setInvs] = useState([])
   const [songs, setSongs] = useState([])
@@ -301,6 +365,7 @@ function Dashboard({ token, onLogout }) {
   const [formOpen, setFormOpen] = useState(false)
   const [editing, setEditing] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [releasing, setReleasing] = useState(null)
   const [copied, setCopied] = useState(null)
   const [tab, setTab] = useState('invs')
   const [wish, setWish] = useState([])
@@ -406,7 +471,7 @@ function Dashboard({ token, onLogout }) {
   const share = (inv) => {
     const msg = (shareMsg || shareCfg?.message || '')
       .replaceAll('{nombre}', inv.name)
-      .replaceAll('{pases}', String(inv.max_guests))
+      .replaceAll('{pases}', String(inv.max_guests - (inv.released || 0)))
       .replaceAll('{link}', inviteLink(inv.token))
     const num = shareCfg?.use_number && shareCfg?.number
       ? `${shareCfg.number}/`
@@ -605,7 +670,14 @@ function Dashboard({ token, onLogout }) {
                         <IconGrip />
                       </td>
                       <td className="cell-name">{i.name}</td>
-                      <td>{i.max_guests}</td>
+                      <td className="cell-pases">
+                        {i.max_guests - (i.released || 0)}
+                        {i.released > 0 && (
+                          <span className="pases-rel">
+                            +{i.released} lib.
+                          </span>
+                        )}
+                      </td>
                       <td
                         className="cell-opens"
                         title={
@@ -658,6 +730,18 @@ function Dashboard({ token, onLogout }) {
                         >
                           Editar
                         </button>
+                        {i.confirmed &&
+                          i.max_guests - (i.released || 0) - i.attendees >
+                            0 && (
+                            <button
+                              type="button"
+                              className="act rel"
+                              onClick={() => setReleasing(i)}
+                              title="Liberar pases sin usar"
+                            >
+                              Liberar
+                            </button>
+                          )}
                         <button
                           type="button"
                           className="act del"
@@ -808,7 +892,7 @@ function Dashboard({ token, onLogout }) {
                 <pre className="share-preview">
                   {shareMsg
                     .replaceAll('{nombre}', invs[0].name)
-                    .replaceAll('{pases}', String(invs[0].max_guests))
+                    .replaceAll('{pases}', String(invs[0].max_guests - (invs[0].released || 0)))
                     .replaceAll('{link}', inviteLink(invs[0].token))}
                 </pre>
               )}
@@ -847,7 +931,8 @@ function Dashboard({ token, onLogout }) {
           available={
             cap?.total == null
               ? Infinity
-              : (cap.free ?? 0) + (editing?.max_guests ?? 0)
+              : (cap.free ?? 0) +
+                ((editing?.max_guests ?? 0) - (editing?.released ?? 0))
           }
           maxPerInv={cap?.max_per_invitation ?? 20}
           onClose={() => {
@@ -863,6 +948,14 @@ function Dashboard({ token, onLogout }) {
           token={token}
           onClose={() => setDeleting(null)}
           onDeleted={load}
+        />
+      )}
+      {releasing && (
+        <ReleaseModal
+          inv={releasing}
+          token={token}
+          onClose={() => setReleasing(null)}
+          onReleased={load}
         />
       )}
       {giftForm && (
@@ -1375,6 +1468,7 @@ const C_OK = '#7a8b6f'
 const C_NO = '#b05a5a'
 const C_WAIT = '#c9a961'
 const C_UNUSE = '#a9b89e'
+const C_REL = '#b8ad93'
 const C_FREE = '#ddd2ba'
 
 function StatsDonut({ parts, total, centerLabel }) {
@@ -1450,21 +1544,25 @@ function StatsSection({ invs, cap, songs, token, onCapSaved, onErr, onRefresh, r
   const inv = { aceptada: 0, pendiente: 0, declinada: 0 }
   const pases = { aceptados: 0, sinUsar: 0, pendientes: 0, declinados: 0 }
   let asignados = 0
+  let liberados = 0
   for (const i of invs) {
-    asignados += i.max_guests
+    const rel = i.released || 0
+    const eff = i.max_guests - rel
+    liberados += rel
+    asignados += eff
     if (!i.confirmed) {
       inv.pendiente++
-      pases.pendientes += i.max_guests
+      pases.pendientes += eff
     } else if (i.attendees === 0) {
       inv.declinada++
-      pases.declinados += i.max_guests
+      pases.declinados += eff
     } else {
       inv.aceptada++
       pases.aceptados += i.attendees
-      pases.sinUsar += i.max_guests - i.attendees
+      pases.sinUsar += eff - i.attendees
     }
   }
-  const capacidad = cap?.total ?? asignados
+  const capacidad = cap?.total ?? asignados + liberados
   const sinAsignar = Math.max(0, capacidad - asignados)
   const maxPosible = pases.aceptados + pases.pendientes
   const ocupacion =
@@ -1480,9 +1578,10 @@ function StatsSection({ invs, cap, songs, token, onCapSaved, onErr, onRefresh, r
     { label: 'Sin usar', value: pases.sinUsar, color: C_UNUSE },
     { label: 'Pendientes', value: pases.pendientes, color: C_WAIT },
     { label: 'Declinados', value: pases.declinados, color: C_NO },
+    { label: 'Liberados', value: liberados, color: C_REL },
     { label: 'Sin asignar', value: sinAsignar, color: C_FREE },
   ]
-  const passTotal = asignados + sinAsignar
+  const passTotal = asignados + liberados + sinAsignar
 
   const pendTop = invs
     .filter((i) => !i.confirmed)

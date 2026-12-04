@@ -5,7 +5,8 @@ import './Modal.css'
 import './RsvpModal.css'
 
 export default function RsvpModal({ inv, onClose, onDone }) {
-  const [count, setCount] = useState(inv.attendees || inv.max_guests)
+  const bound = inv.max_guests - (inv.released || 0)
+  const [count, setCount] = useState(inv.attendees || bound)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -44,10 +45,10 @@ export default function RsvpModal({ inv, onClose, onDone }) {
           Confirma tu asistencia
         </h3>
         <p className="rsvp-passes">
-          Tienes <strong>{inv.max_guests}</strong>{' '}
-          {inv.max_guests === 1 ? 'pase' : 'pases'}
+          Tienes <strong>{bound}</strong>{' '}
+          {bound === 1 ? 'pase' : 'pases'}
         </p>
-        {inv.max_guests > 1 && (
+        {bound > 1 && (
           <>
             <label className="rsvp-label" htmlFor="rsvp-count">
               ¿Cuántos asistirán?
@@ -60,11 +61,11 @@ export default function RsvpModal({ inv, onClose, onDone }) {
               disabled={busy}
             >
               {Array.from(
-                { length: inv.max_guests },
-                (_, i) => inv.max_guests - i,
+                { length: bound },
+                (_, i) => bound - i,
               ).map((n) => (
                 <option key={n} value={n}>
-                  {n === inv.max_guests
+                  {n === bound
                     ? `Todos (${n})`
                     : n === 1
                       ? '1 persona'
@@ -78,21 +79,25 @@ export default function RsvpModal({ inv, onClose, onDone }) {
           <p className="rsvp-note">
             {inv.attendees === 0
               ? 'Elegiste: no asistirás.'
-              : inv.max_guests === 1
+              : bound === 1
                 ? 'Elegiste: sí asistirás.'
                 : `Elegiste: asistirán ${inv.attendees}.`}{' '}
-            Puedes cambiar tu respuesta.
+            {bound <= 0
+              ? 'Esta invitación está cerrada.'
+              : 'Puedes cambiar tu respuesta.'}
           </p>
         )}
         {error && <p className="rsvp-error">{error}</p>}
-        <button
-          type="button"
-          className="rsvp-accept"
-          onClick={() => send(count)}
-          disabled={busy}
-        >
-          {busy ? 'Enviando…' : 'Aceptar invitación'}
-        </button>
+        {bound > 0 && (
+          <button
+            type="button"
+            className="rsvp-accept"
+            onClick={() => send(count)}
+            disabled={busy}
+          >
+            {busy ? 'Enviando…' : 'Aceptar invitación'}
+          </button>
+        )}
         <button
           type="button"
           className="rsvp-decline"

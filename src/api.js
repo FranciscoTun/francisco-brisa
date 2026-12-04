@@ -58,6 +58,8 @@ export const setCapacity = (token, total, maxPerInvitation) =>
     body: { total, max_per_invitation: maxPerInvitation },
     token,
   })
+export const releasePasses = (token, admToken) =>
+  req(`/invitations/${token}/release`, { method: 'POST', token: admToken })
 export const reorderInvitations = (token, tokens) =>
   req('/invitations/order', { method: 'PUT', body: { tokens }, token })
 export const getShareConfig = (token) => req('/invitations/share', { token })
