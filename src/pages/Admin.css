@@ -1210,6 +1210,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cell-created {
+  white-space: nowrap;
+  font-size: 0.78rem;
+  color: #8a7f6a;
+}
+
 /* ── Barra de capacidad de pases ── */
 .cap-bar {
   display: flex;

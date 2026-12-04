@@ -4,7 +4,7 @@ import { useModalClose } from '../hooks/useModalClose.js'
 import './Modal.css'
 import './RsvpModal.css'
 
-export default function RsvpModal({ inv, onClose, onDone }) {
+export default function RsvpModal({ inv, reminder, onClose, onDone }) {
   const bound = inv.max_guests - (inv.released || 0)
   const [count, setCount] = useState(inv.attendees || bound)
   const [busy, setBusy] = useState(false)
@@ -42,8 +42,13 @@ export default function RsvpModal({ inv, onClose, onDone }) {
           ×
         </button>
         <h3 id="rsvp-modal-title" className="modal-title">
-          Confirma tu asistencia
+          {reminder ? 'Aún no has confirmado' : 'Confirma tu asistencia'}
         </h3>
+        {reminder && (
+          <p className="rsvp-reminder">
+            Nos encantaría contar contigo — confírmala cuando quieras.
+          </p>
+        )}
         <p className="rsvp-passes">
           Tienes <strong>{bound}</strong>{' '}
           {bound === 1 ? 'pase' : 'pases'}

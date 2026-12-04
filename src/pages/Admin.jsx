@@ -609,6 +609,7 @@ function Dashboard({ token, onLogout }) {
                         </div>
                       </div>
                     </th>
+                    <th>Creada</th>
                     <th>Pases</th>
                     <th>Vistas</th>
                     <th>
@@ -635,7 +636,7 @@ function Dashboard({ token, onLogout }) {
                 <tbody>
                   {filtered.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="empty">
+                      <td colSpan={9} className="empty">
                         Sin coincidencias con los filtros.
                       </td>
                     </tr>
@@ -670,6 +671,14 @@ function Dashboard({ token, onLogout }) {
                         <IconGrip />
                       </td>
                       <td className="cell-name">{i.name}</td>
+                      <td className="cell-created">
+                        {i.created_at
+                          ? new Date(i.created_at).toLocaleDateString(
+                              'es-MX',
+                              { dateStyle: 'medium' },
+                            )
+                          : '—'}
+                      </td>
                       <td className="cell-pases">
                         {i.max_guests - (i.released || 0)}
                         {i.released > 0 && (

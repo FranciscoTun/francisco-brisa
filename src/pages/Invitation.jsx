@@ -106,6 +106,7 @@ function EventCard({
 export default function Invitation({ inv, onUpdate }) {
   const [musicOpen, setMusicOpen] = useState(false)
   const [rsvpOpen, setRsvpOpen] = useState(false)
+  const [rsvpReminder, setRsvpReminder] = useState(false)
   const [dressOpen, setDressOpen] = useState(false)
   const [tipsOpen, setTipsOpen] = useState(false)
   const [giftsOpen, setGiftsOpen] = useState(false)
@@ -120,6 +121,18 @@ export default function Invitation({ inv, onUpdate }) {
     mq.addEventListener('change', fn)
     return () => mq.removeEventListener('change', fn)
   }, [])
+
+  // Recordatorio de RSVP: pendiente + más de 7 días de creada
+  useEffect(() => {
+    if (inv.confirmed || !inv.created_at) return
+    const age = Date.now() - new Date(inv.created_at).getTime()
+    if (age < 7 * 24 * 60 * 60 * 1000) return
+    const t = setTimeout(() => {
+      setRsvpReminder(true)
+      setRsvpOpen(true)
+    }, 2000)
+    return () => clearTimeout(t)
+  }, [inv.confirmed, inv.created_at])
 
   const heroSrc = portrait ? bgVideoPortrait : bgVideoLandscape
 
@@ -341,7 +354,11 @@ export default function Invitation({ inv, onUpdate }) {
       {rsvpOpen && (
         <RsvpModal
           inv={inv}
-          onClose={() => setRsvpOpen(false)}
+          reminder={rsvpReminder}
+          onClose={() => {
+            setRsvpOpen(false)
+            setRsvpReminder(false)
+          }}
           onDone={onUpdate}
         />
       )}
