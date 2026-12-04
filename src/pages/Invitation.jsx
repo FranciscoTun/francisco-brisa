@@ -168,12 +168,7 @@ export default function Invitation({ inv, onUpdate }) {
       </header>
 
       <section className="section">
-        <Reveal>
-          <h2 className="section-title">Faltan</h2>
-        </Reveal>
-        <Reveal delay={150}>
-          <Countdown target={WEDDING.dateISO} />
-        </Reveal>
+        <Countdown target={WEDDING.dateISO} />
       </section>
 
       <section className="section section-alt">

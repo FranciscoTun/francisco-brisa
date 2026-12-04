@@ -1,3 +1,44 @@
+.countdown-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(1rem, 3.5vw, 1.6rem);
+}
+
+.cd-today {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.5rem, 6.5vw, 2.3rem);
+  font-weight: 600;
+  font-style: italic;
+  color: var(--gold);
+  letter-spacing: 0.06em;
+  animation: cd-today-in 0.8s ease both;
+}
+
+@keyframes cd-today-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.cd-big {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 9vw, 3.4rem);
+  font-weight: 600;
+  font-style: italic;
+  color: var(--gold);
+  letter-spacing: 0.04em;
+  text-align: center;
+  animation: cd-today-in 0.8s ease both;
+}
+
 .countdown {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
